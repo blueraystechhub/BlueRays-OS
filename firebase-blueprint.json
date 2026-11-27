@@ -1,0 +1,340 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated BlueRays School OS user preferences and active tenant role",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "activeTenantId": { "type": "string" },
+        "activeRole": {
+          "type": "string",
+          "enum": ["SCHOOL_ADMIN", "SUPER_ADMIN", "PRINCIPAL", "TEACHER", "PARENT", "STUDENT", "BURSAR", "LIBRARIAN"]
+        },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "displayName", "email", "activeRole", "createdAt", "updatedAt"]
+    },
+    "Tenant": {
+      "title": "Tenant",
+      "description": "Isolated school or education group tenant in BlueRays School OS",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "name": { "type": "string" },
+        "slug": { "type": "string" },
+        "domain": { "type": "string" },
+        "tenantType": {
+          "type": "string",
+          "enum": ["INDIVIDUAL_SCHOOL", "MULTI_CAMPUS", "SCHOOL_GROUP", "EDUCATION_NETWORK", "FRANCHISE"]
+        },
+        "motto": { "type": "string" },
+        "country": { "type": "string" },
+        "state": { "type": "string" },
+        "lga": { "type": "string" },
+        "address": { "type": "string" },
+        "principalName": { "type": "string" },
+        "baseCurrency": { "type": "string" },
+        "displayCurrency": { "type": "string" },
+        "academicSession": { "type": "string" },
+        "currentTerm": { "type": "string" },
+        "caWeightPercent": { "type": "integer" },
+        "examWeightPercent": { "type": "integer" },
+        "gradingSystemName": { "type": "string" },
+        "subscriptionPlan": {
+          "type": "string",
+          "enum": ["TRIAL", "STARTER", "PROFESSIONAL", "ENTERPRISE", "SCHOOL_GROUP"]
+        },
+        "subscriptionStatus": {
+          "type": "string",
+          "enum": ["TRIAL", "ACTIVE", "GRACE_PERIOD", "PAST_DUE", "SUSPENDED"]
+        },
+        "aiCreditsUsed": { "type": "integer" },
+        "aiCreditsQuota": { "type": "integer" },
+        "demoData": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "memberUids", "name", "slug", "domain", "tenantType",
+        "motto", "country", "state", "lga", "address", "principalName",
+        "baseCurrency", "displayCurrency", "academicSession", "currentTerm",
+        "caWeightPercent", "examWeightPercent", "gradingSystemName",
+        "subscriptionPlan", "subscriptionStatus", "aiCreditsUsed", "aiCreditsQuota",
+        "demoData", "createdAt", "updatedAt"
+      ]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Student Information System (SIS) record scoped to a tenant",
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "admissionNo": { "type": "string" },
+        "fullName": { "type": "string" },
+        "gender": { "type": "string", "enum": ["MALE", "FEMALE"] },
+        "className": { "type": "string" },
+        "campus": { "type": "string" },
+        "house": { "type": "string" },
+        "hostel": { "type": "string" },
+        "transportRoute": { "type": "string" },
+        "stateOfOrigin": { "type": "string" },
+        "lga": { "type": "string" },
+        "nationality": { "type": "string" },
+        "guardianName": { "type": "string" },
+        "guardianPhone": { "type": "string" },
+        "attendancePercent": { "type": "integer" },
+        "averageScore": { "type": "integer" },
+        "feeBalanceAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["ACTIVE", "SUSPENDED", "GRADUATED", "WITHDRAWN"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "tenantId", "memberUids", "admissionNo", "fullName", "gender", "className",
+        "campus", "house", "hostel", "transportRoute", "stateOfOrigin", "lga",
+        "nationality", "guardianName", "guardianPhone", "attendancePercent",
+        "averageScore", "feeBalanceAmount", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "AdmissionApplication": {
+      "title": "AdmissionApplication",
+      "description": "Admission enquiry, screening, approval, and enrollment record",
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "applicantName": { "type": "string" },
+        "targetClass": { "type": "string" },
+        "parentName": { "type": "string" },
+        "parentPhone": { "type": "string" },
+        "parentEmail": { "type": "string" },
+        "stateOfOrigin": { "type": "string" },
+        "lga": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["ENQUIRY", "SUBMITTED", "SCREENING", "APPROVED", "ENROLLED", "DECLINED"]
+        },
+        "registrationFeePaid": { "type": "boolean" },
+        "interviewDate": { "type": "string" },
+        "notes": { "type": "string" },
+        "assignedStudentId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "tenantId", "memberUids", "applicantName", "targetClass", "parentName",
+        "parentPhone", "parentEmail", "stateOfOrigin", "lga", "status",
+        "registrationFeePaid", "interviewDate", "notes", "createdAt", "updatedAt"
+      ]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Daily class or student attendance record with offline sync support",
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "className": { "type": "string" },
+        "dateIso": { "type": "string" },
+        "status": { "type": "string", "enum": ["PRESENT", "ABSENT", "LATE", "EXCUSED"] },
+        "reason": { "type": "string" },
+        "markedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "tenantId", "memberUids", "studentId", "studentName", "className",
+        "dateIso", "status", "reason", "markedBy", "createdAt", "updatedAt"
+      ]
+    },
+    "AcademicResult": {
+      "title": "AcademicResult",
+      "description": "CA, examination, grading, and result-locked academic record",
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "className": { "type": "string" },
+        "subject": { "type": "string" },
+        "term": { "type": "string" },
+        "session": { "type": "string" },
+        "caScore": { "type": "number" },
+        "examScore": { "type": "number" },
+        "totalScore": { "type": "number" },
+        "grade": { "type": "string" },
+        "remark": { "type": "string" },
+        "teacherComment": { "type": "string" },
+        "principalComment": { "type": "string" },
+        "resultLocked": { "type": "boolean" },
+        "amendmentReason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "tenantId", "memberUids", "studentId", "studentName", "className",
+        "subject", "term", "session", "caScore", "examScore", "totalScore",
+        "grade", "remark", "teacherComment", "principalComment", "resultLocked",
+        "amendmentReason", "createdAt", "updatedAt"
+      ]
+    },
+    "CbtExam": {
+      "title": "CbtExam",
+      "description": "Computer-Based Test definition and question bank",
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "className": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "negativeMarking": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["DRAFT", "PUBLISHED", "COMPLETED"] },
+        "totalAttempts": { "type": "integer" },
+        "lastScorePercent": { "type": "number" },
+        "questions": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "tenantId", "memberUids", "title", "subject", "className",
+        "durationMinutes", "negativeMarking", "status", "totalAttempts",
+        "lastScorePercent", "questions", "createdAt", "updatedAt"
+      ]
+    },
+    "FeeInvoice": {
+      "title": "FeeInvoice",
+      "description": "Multi-currency school fee invoice and immutable payment ledger entry",
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "className": { "type": "string" },
+        "title": { "type": "string" },
+        "baseCurrency": { "type": "string" },
+        "paymentCurrency": { "type": "string" },
+        "originalAmount": { "type": "number" },
+        "exchangeRate": { "type": "number" },
+        "convertedBaseAmount": { "type": "number" },
+        "amountPaidBase": { "type": "number" },
+        "status": { "type": "string", "enum": ["UNPAID", "PARTIAL", "PAID", "WAIVED"] },
+        "gateway": {
+          "type": "string",
+          "enum": ["NONE", "PAYSTACK", "FLUTTERWAVE", "MONIEPOINT", "INTERSWITCH", "STRIPE", "PAYPAL", "BANK_TRANSFER"]
+        },
+        "paymentReference": { "type": "string" },
+        "receiptCode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "tenantId", "memberUids", "studentId", "studentName", "className",
+        "title", "baseCurrency", "paymentCurrency", "originalAmount",
+        "exchangeRate", "convertedBaseAmount", "amountPaidBase", "status",
+        "gateway", "paymentReference", "receiptCode", "createdAt", "updatedAt"
+      ]
+    },
+    "AiArtifact": {
+      "title": "AiArtifact",
+      "description": "AI-generated educational draft requiring educator review before publishing",
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "toolType": {
+          "type": "string",
+          "enum": ["LESSON_NOTE", "CBT_TEST", "REPORT_COMMENT", "PERFORMANCE_ANALYSIS", "ASSISTANT_CHAT"]
+        },
+        "subject": { "type": "string" },
+        "className": { "type": "string" },
+        "topic": { "type": "string" },
+        "content": { "type": "string" },
+        "approvalStatus": {
+          "type": "string",
+          "enum": ["AI_DRAFT_PENDING_REVIEW", "APPROVED_BY_EDUCATOR", "PUBLISHED"]
+        },
+        "generatedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "tenantId", "memberUids", "toolType", "subject", "className", "topic",
+        "content", "approvalStatus", "generatedByUid", "createdAt", "updatedAt"
+      ]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable tenant-scoped audit trail entry",
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "actorUid": { "type": "string" },
+        "actorRole": { "type": "string" },
+        "action": { "type": "string" },
+        "resourceType": { "type": "string" },
+        "resourceId": { "type": "string" },
+        "summary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "tenantId", "memberUids", "actorUid", "actorRole", "action",
+        "resourceType", "resourceId", "summary", "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profile and active workspace selection"
+    },
+    "/tenants/{tenantId}": {
+      "schema": { "$ref": "#/entities/Tenant" },
+      "description": "School or organization tenant root configuration"
+    },
+    "/tenants/{tenantId}/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Tenant-isolated student SIS records"
+    },
+    "/tenants/{tenantId}/admissions/{admissionId}": {
+      "schema": { "$ref": "#/entities/AdmissionApplication" },
+      "description": "Tenant-isolated admission workflow records"
+    },
+    "/tenants/{tenantId}/attendance/{recordId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Tenant-isolated student attendance records"
+    },
+    "/tenants/{tenantId}/results/{resultId}": {
+      "schema": { "$ref": "#/entities/AcademicResult" },
+      "description": "Tenant-isolated academic CA and examination results"
+    },
+    "/tenants/{tenantId}/cbt_exams/{examId}": {
+      "schema": { "$ref": "#/entities/CbtExam" },
+      "description": "Tenant-isolated CBT exam definitions and question banks"
+    },
+    "/tenants/{tenantId}/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/FeeInvoice" },
+      "description": "Tenant-isolated multi-currency fee invoices and payment ledger"
+    },
+    "/tenants/{tenantId}/ai_artifacts/{artifactId}": {
+      "schema": { "$ref": "#/entities/AiArtifact" },
+      "description": "Tenant-isolated AI Center drafts and approved artifacts"
+    },
+    "/tenants/{tenantId}/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Append-only tenant-isolated audit logs"
+    }
+  }
+}

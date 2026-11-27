@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-bluerays-81316709-acda-4cc1-8638-d129bd51cd55</string>
+    <string name="recaptcha_site_key" translatable="false">6Lf9qzUuAAAAAMTWXuxbocmZGqIT-NSlnp3-AhtQ</string>
+</resources>

@@ -1,0 +1,568 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidMemberUids(list) {
+      return list is list &&
+             list.size() >= 1 &&
+             list.size() <= 50 &&
+             list[0] is string &&
+             request.auth.uid in list;
+    }
+
+    function isTenantMember(tenantId) {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/tenants/$(tenantId)) &&
+             request.auth.uid in get(/databases/$(database)/documents/tenants/$(tenantId)).data.memberUids;
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+             (!('activeTenantId' in data) || data.activeTenantId == null || (data.activeTenantId is string && data.activeTenantId.size() <= 128)) &&
+             data.activeRole in ['SCHOOL_ADMIN', 'SUPER_ADMIN', 'PRINCIPAL', 'TEACHER', 'PARENT', 'STUDENT', 'BURSAR', 'LIBRARIAN'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTenant(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             isValidMemberUids(data.memberUids) &&
+             data.ownerId in data.memberUids &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+             data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 60 &&
+             data.domain is string && data.domain.size() >= 4 && data.domain.size() <= 120 &&
+             data.tenantType in ['INDIVIDUAL_SCHOOL', 'MULTI_CAMPUS', 'SCHOOL_GROUP', 'EDUCATION_NETWORK', 'FRANCHISE'] &&
+             data.motto is string && data.motto.size() <= 160 &&
+             data.country is string && data.country.size() >= 2 && data.country.size() <= 80 &&
+             data.state is string && data.state.size() >= 1 && data.state.size() <= 80 &&
+             data.lga is string && data.lga.size() >= 1 && data.lga.size() <= 80 &&
+             data.address is string && data.address.size() <= 200 &&
+             data.principalName is string && data.principalName.size() >= 1 && data.principalName.size() <= 100 &&
+             data.baseCurrency is string && data.baseCurrency.size() >= 3 && data.baseCurrency.size() <= 5 &&
+             data.displayCurrency is string && data.displayCurrency.size() >= 3 && data.displayCurrency.size() <= 5 &&
+             data.academicSession is string && data.academicSession.size() >= 4 && data.academicSession.size() <= 30 &&
+             data.currentTerm is string && data.currentTerm.size() >= 2 && data.currentTerm.size() <= 40 &&
+             data.caWeightPercent is int && data.caWeightPercent >= 0 && data.caWeightPercent <= 100 &&
+             data.examWeightPercent is int && data.examWeightPercent >= 0 && data.examWeightPercent <= 100 &&
+             data.caWeightPercent + data.examWeightPercent == 100 &&
+             data.gradingSystemName is string && data.gradingSystemName.size() >= 2 && data.gradingSystemName.size() <= 60 &&
+             data.subscriptionPlan in ['TRIAL', 'STARTER', 'PROFESSIONAL', 'ENTERPRISE', 'SCHOOL_GROUP'] &&
+             data.subscriptionStatus in ['TRIAL', 'ACTIVE', 'GRACE_PERIOD', 'PAST_DUE', 'SUSPENDED'] &&
+             data.aiCreditsUsed is int && data.aiCreditsUsed >= 0 &&
+             data.aiCreditsQuota is int && data.aiCreditsQuota >= 1 &&
+             data.demoData is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStudent(data, tenantId) {
+      return data.tenantId == tenantId &&
+             isValidMemberUids(data.memberUids) &&
+             data.admissionNo is string && data.admissionNo.size() >= 2 && data.admissionNo.size() <= 40 &&
+             data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+             data.gender in ['MALE', 'FEMALE'] &&
+             data.className is string && data.className.size() >= 1 && data.className.size() <= 40 &&
+             data.campus is string && data.campus.size() >= 1 && data.campus.size() <= 80 &&
+             data.house is string && data.house.size() <= 60 &&
+             data.hostel is string && data.hostel.size() <= 80 &&
+             data.transportRoute is string && data.transportRoute.size() <= 100 &&
+             data.stateOfOrigin is string && data.stateOfOrigin.size() >= 1 && data.stateOfOrigin.size() <= 60 &&
+             data.lga is string && data.lga.size() >= 1 && data.lga.size() <= 60 &&
+             data.nationality is string && data.nationality.size() >= 2 && data.nationality.size() <= 60 &&
+             data.guardianName is string && data.guardianName.size() >= 2 && data.guardianName.size() <= 100 &&
+             data.guardianPhone is string && data.guardianPhone.size() >= 4 && data.guardianPhone.size() <= 30 &&
+             data.attendancePercent is int && data.attendancePercent >= 0 && data.attendancePercent <= 100 &&
+             data.averageScore is int && data.averageScore >= 0 && data.averageScore <= 100 &&
+             data.feeBalanceAmount is number && data.feeBalanceAmount >= 0 &&
+             data.status in ['ACTIVE', 'SUSPENDED', 'GRADUATED', 'WITHDRAWN'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdmission(data, tenantId) {
+      return data.tenantId == tenantId &&
+             isValidMemberUids(data.memberUids) &&
+             data.applicantName is string && data.applicantName.size() >= 2 && data.applicantName.size() <= 120 &&
+             data.targetClass is string && data.targetClass.size() >= 1 && data.targetClass.size() <= 40 &&
+             data.parentName is string && data.parentName.size() >= 2 && data.parentName.size() <= 100 &&
+             data.parentPhone is string && data.parentPhone.size() >= 4 && data.parentPhone.size() <= 30 &&
+             data.parentEmail is string && data.parentEmail.size() >= 3 && data.parentEmail.size() <= 120 &&
+             data.stateOfOrigin is string && data.stateOfOrigin.size() >= 1 && data.stateOfOrigin.size() <= 60 &&
+             data.lga is string && data.lga.size() >= 1 && data.lga.size() <= 60 &&
+             data.status in ['ENQUIRY', 'SUBMITTED', 'SCREENING', 'APPROVED', 'ENROLLED', 'DECLINED'] &&
+             data.registrationFeePaid is bool &&
+             data.interviewDate is string && data.interviewDate.size() <= 40 &&
+             data.notes is string && data.notes.size() <= 500 &&
+             (!('assignedStudentId' in data) || data.assignedStudentId == null || (data.assignedStudentId is string && data.assignedStudentId.size() <= 128)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAttendance(data, tenantId) {
+      return data.tenantId == tenantId &&
+             isValidMemberUids(data.memberUids) &&
+             data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 128 &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
+             data.className is string && data.className.size() >= 1 && data.className.size() <= 40 &&
+             data.dateIso is string && data.dateIso.size() >= 8 && data.dateIso.size() <= 20 &&
+             data.status in ['PRESENT', 'ABSENT', 'LATE', 'EXCUSED'] &&
+             data.reason is string && data.reason.size() <= 200 &&
+             data.markedBy is string && data.markedBy.size() >= 1 && data.markedBy.size() <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidResult(data, tenantId) {
+      return data.tenantId == tenantId &&
+             isValidMemberUids(data.memberUids) &&
+             data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 128 &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
+             data.className is string && data.className.size() >= 1 && data.className.size() <= 40 &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80 &&
+             data.term is string && data.term.size() >= 1 && data.term.size() <= 40 &&
+             data.session is string && data.session.size() >= 4 && data.session.size() <= 30 &&
+             data.caScore is number && data.caScore >= 0 && data.caScore <= 100 &&
+             data.examScore is number && data.examScore >= 0 && data.examScore <= 100 &&
+             data.totalScore is number && data.totalScore >= 0 && data.totalScore <= 100 &&
+             data.grade is string && data.grade.size() >= 1 && data.grade.size() <= 10 &&
+             data.remark is string && data.remark.size() >= 1 && data.remark.size() <= 60 &&
+             data.teacherComment is string && data.teacherComment.size() <= 300 &&
+             data.principalComment is string && data.principalComment.size() <= 300 &&
+             data.resultLocked is bool &&
+             data.amendmentReason is string && data.amendmentReason.size() <= 300 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCbtExam(data, tenantId) {
+      return data.tenantId == tenantId &&
+             isValidMemberUids(data.memberUids) &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80 &&
+             data.className is string && data.className.size() >= 1 && data.className.size() <= 40 &&
+             data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 300 &&
+             data.negativeMarking is bool &&
+             data.status in ['DRAFT', 'PUBLISHED', 'COMPLETED'] &&
+             data.totalAttempts is int && data.totalAttempts >= 0 &&
+             data.lastScorePercent is number && data.lastScorePercent >= 0 && data.lastScorePercent <= 100 &&
+             data.questions is list && data.questions.size() <= 50 &&
+             (data.questions.size() == 0 || data.questions[0] is map) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidInvoice(data, tenantId) {
+      return data.tenantId == tenantId &&
+             isValidMemberUids(data.memberUids) &&
+             data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 128 &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
+             data.className is string && data.className.size() >= 1 && data.className.size() <= 40 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+             data.baseCurrency is string && data.baseCurrency.size() >= 3 && data.baseCurrency.size() <= 5 &&
+             data.paymentCurrency is string && data.paymentCurrency.size() >= 3 && data.paymentCurrency.size() <= 5 &&
+             data.originalAmount is number && data.originalAmount > 0 &&
+             data.exchangeRate is number && data.exchangeRate > 0 &&
+             data.convertedBaseAmount is number && data.convertedBaseAmount > 0 &&
+             data.amountPaidBase is number && data.amountPaidBase >= 0 &&
+             data.status in ['UNPAID', 'PARTIAL', 'PAID', 'WAIVED'] &&
+             data.gateway in ['NONE', 'PAYSTACK', 'FLUTTERWAVE', 'MONIEPOINT', 'INTERSWITCH', 'STRIPE', 'PAYPAL', 'BANK_TRANSFER'] &&
+             data.paymentReference is string && data.paymentReference.size() <= 80 &&
+             data.receiptCode is string && data.receiptCode.size() <= 60 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAiArtifact(data, tenantId) {
+      return data.tenantId == tenantId &&
+             isValidMemberUids(data.memberUids) &&
+             data.toolType in ['LESSON_NOTE', 'CBT_TEST', 'REPORT_COMMENT', 'PERFORMANCE_ANALYSIS', 'ASSISTANT_CHAT'] &&
+             data.subject is string && data.subject.size() <= 80 &&
+             data.className is string && data.className.size() <= 40 &&
+             data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 160 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 20000 &&
+             data.approvalStatus in ['AI_DRAFT_PENDING_REVIEW', 'APPROVED_BY_EDUCATOR', 'PUBLISHED'] &&
+             data.generatedByUid is string && data.generatedByUid.size() >= 1 && data.generatedByUid.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAuditLog(data, tenantId) {
+      return data.tenantId == tenantId &&
+             isValidMemberUids(data.memberUids) &&
+             data.actorUid == request.auth.uid &&
+             data.actorRole is string && data.actorRole.size() >= 1 && data.actorRole.size() <= 40 &&
+             data.action is string && data.action.size() >= 2 && data.action.size() <= 60 &&
+             data.resourceType is string && data.resourceType.size() >= 2 && data.resourceType.size() <= 60 &&
+             data.resourceId is string && data.resourceId.size() >= 1 && data.resourceId.size() <= 128 &&
+             data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 300 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // --- COLLECTION RULES ---
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'activeRole', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'activeTenantId', 'activeRole', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'activeTenantId', 'activeRole', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    match /tenants/{tenantId} {
+      allow get: if isSignedIn() && isValidId(tenantId) && request.auth.uid in existing().memberUids;
+      allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+
+      allow create: if isSignedIn() &&
+                       isValidId(tenantId) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'ownerId', 'memberUids', 'name', 'slug', 'domain', 'tenantType',
+                         'motto', 'country', 'state', 'lga', 'address', 'principalName',
+                         'baseCurrency', 'displayCurrency', 'academicSession', 'currentTerm',
+                         'caWeightPercent', 'examWeightPercent', 'gradingSystemName',
+                         'subscriptionPlan', 'subscriptionStatus', 'aiCreditsUsed', 'aiCreditsQuota',
+                         'demoData', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerId', 'memberUids', 'name', 'slug', 'domain', 'tenantType',
+                         'motto', 'country', 'state', 'lga', 'address', 'principalName',
+                         'baseCurrency', 'displayCurrency', 'academicSession', 'currentTerm',
+                         'caWeightPercent', 'examWeightPercent', 'gradingSystemName',
+                         'subscriptionPlan', 'subscriptionStatus', 'aiCreditsUsed', 'aiCreditsQuota',
+                         'demoData', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTenant(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(tenantId) &&
+                       request.auth.uid in existing().memberUids &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTenant(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name', 'domain', 'motto', 'address', 'principalName',
+                         'baseCurrency', 'displayCurrency', 'academicSession', 'currentTerm',
+                         'caWeightPercent', 'examWeightPercent', 'gradingSystemName',
+                         'subscriptionPlan', 'subscriptionStatus', 'aiCreditsUsed', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(tenantId) && existing().ownerId == request.auth.uid;
+
+      // --- TENANT-ISOLATED SUBCOLLECTIONS ---
+
+      match /students/{studentId} {
+        allow get: if isSignedIn() && isValidId(tenantId) && isValidId(studentId) && request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && isValidId(tenantId) && request.auth.uid in existing().memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(tenantId) && isValidId(studentId) &&
+                         isValidStudent(incoming(), tenantId) &&
+                         incoming().keys().hasAll([
+                           'tenantId', 'memberUids', 'admissionNo', 'fullName', 'gender', 'className',
+                           'campus', 'house', 'hostel', 'transportRoute', 'stateOfOrigin', 'lga',
+                           'nationality', 'guardianName', 'guardianPhone', 'attendancePercent',
+                           'averageScore', 'feeBalanceAmount', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'tenantId', 'memberUids', 'admissionNo', 'fullName', 'gender', 'className',
+                           'campus', 'house', 'hostel', 'transportRoute', 'stateOfOrigin', 'lga',
+                           'nationality', 'guardianName', 'guardianPhone', 'attendancePercent',
+                           'averageScore', 'feeBalanceAmount', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isTenantMember(tenantId);
+
+        allow update: if isSignedIn() &&
+                         isValidId(tenantId) && isValidId(studentId) &&
+                         request.auth.uid in existing().memberUids &&
+                         incoming().tenantId == existing().tenantId &&
+                         incoming().memberUids == existing().memberUids &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidStudent(incoming(), tenantId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'className', 'campus', 'house', 'hostel', 'transportRoute',
+                           'guardianName', 'guardianPhone', 'attendancePercent', 'averageScore',
+                           'feeBalanceAmount', 'status', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(tenantId) && isValidId(studentId) && request.auth.uid in existing().memberUids;
+      }
+
+      match /admissions/{admissionId} {
+        allow get: if isSignedIn() && isValidId(tenantId) && isValidId(admissionId) && request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && isValidId(tenantId) && request.auth.uid in existing().memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(tenantId) && isValidId(admissionId) &&
+                         isValidAdmission(incoming(), tenantId) &&
+                         incoming().keys().hasAll([
+                           'tenantId', 'memberUids', 'applicantName', 'targetClass', 'parentName',
+                           'parentPhone', 'parentEmail', 'stateOfOrigin', 'lga', 'status',
+                           'registrationFeePaid', 'interviewDate', 'notes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'tenantId', 'memberUids', 'applicantName', 'targetClass', 'parentName',
+                           'parentPhone', 'parentEmail', 'stateOfOrigin', 'lga', 'status',
+                           'registrationFeePaid', 'interviewDate', 'notes', 'assignedStudentId',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isTenantMember(tenantId);
+
+        allow update: if isSignedIn() &&
+                         isValidId(tenantId) && isValidId(admissionId) &&
+                         request.auth.uid in existing().memberUids &&
+                         incoming().tenantId == existing().tenantId &&
+                         incoming().memberUids == existing().memberUids &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidAdmission(incoming(), tenantId) &&
+                         (existing().status != 'ENROLLED') &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'status', 'registrationFeePaid', 'interviewDate', 'notes',
+                           'assignedStudentId', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(tenantId) && isValidId(admissionId) && request.auth.uid in existing().memberUids;
+      }
+
+      match /attendance/{recordId} {
+        allow get: if isSignedIn() && isValidId(tenantId) && isValidId(recordId) && request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && isValidId(tenantId) && request.auth.uid in existing().memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(tenantId) && isValidId(recordId) &&
+                         isValidAttendance(incoming(), tenantId) &&
+                         incoming().keys().hasAll([
+                           'tenantId', 'memberUids', 'studentId', 'studentName', 'className',
+                           'dateIso', 'status', 'reason', 'markedBy', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'tenantId', 'memberUids', 'studentId', 'studentName', 'className',
+                           'dateIso', 'status', 'reason', 'markedBy', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isTenantMember(tenantId);
+
+        allow update: if isSignedIn() &&
+                         isValidId(tenantId) && isValidId(recordId) &&
+                         request.auth.uid in existing().memberUids &&
+                         incoming().tenantId == existing().tenantId &&
+                         incoming().memberUids == existing().memberUids &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidAttendance(incoming(), tenantId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reason', 'markedBy', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(tenantId) && isValidId(recordId) && request.auth.uid in existing().memberUids;
+      }
+
+      match /results/{resultId} {
+        allow get: if isSignedIn() && isValidId(tenantId) && isValidId(resultId) && request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && isValidId(tenantId) && request.auth.uid in existing().memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(tenantId) && isValidId(resultId) &&
+                         isValidResult(incoming(), tenantId) &&
+                         incoming().keys().hasAll([
+                           'tenantId', 'memberUids', 'studentId', 'studentName', 'className',
+                           'subject', 'term', 'session', 'caScore', 'examScore', 'totalScore',
+                           'grade', 'remark', 'teacherComment', 'principalComment', 'resultLocked',
+                           'amendmentReason', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'tenantId', 'memberUids', 'studentId', 'studentName', 'className',
+                           'subject', 'term', 'session', 'caScore', 'examScore', 'totalScore',
+                           'grade', 'remark', 'teacherComment', 'principalComment', 'resultLocked',
+                           'amendmentReason', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isTenantMember(tenantId);
+
+        // Result Locking Integrity: locked results cannot be edited without an explicit non-empty amendmentReason change
+        allow update: if isSignedIn() &&
+                         isValidId(tenantId) && isValidId(resultId) &&
+                         request.auth.uid in existing().memberUids &&
+                         incoming().tenantId == existing().tenantId &&
+                         incoming().memberUids == existing().memberUids &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidResult(incoming(), tenantId) &&
+                         (
+                           (!existing().resultLocked) ||
+                           (incoming().amendmentReason is string && incoming().amendmentReason.size() >= 5 && incoming().amendmentReason != existing().amendmentReason)
+                         ) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'caScore', 'examScore', 'totalScore', 'grade', 'remark',
+                           'teacherComment', 'principalComment', 'resultLocked',
+                           'amendmentReason', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(tenantId) && isValidId(resultId) && request.auth.uid in existing().memberUids && !existing().resultLocked;
+      }
+
+      match /cbt_exams/{examId} {
+        allow get: if isSignedIn() && isValidId(tenantId) && isValidId(examId) && request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && isValidId(tenantId) && request.auth.uid in existing().memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(tenantId) && isValidId(examId) &&
+                         isValidCbtExam(incoming(), tenantId) &&
+                         incoming().keys().hasAll([
+                           'tenantId', 'memberUids', 'title', 'subject', 'className',
+                           'durationMinutes', 'negativeMarking', 'status', 'totalAttempts',
+                           'lastScorePercent', 'questions', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'tenantId', 'memberUids', 'title', 'subject', 'className',
+                           'durationMinutes', 'negativeMarking', 'status', 'totalAttempts',
+                           'lastScorePercent', 'questions', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isTenantMember(tenantId);
+
+        allow update: if isSignedIn() &&
+                         isValidId(tenantId) && isValidId(examId) &&
+                         request.auth.uid in existing().memberUids &&
+                         incoming().tenantId == existing().tenantId &&
+                         incoming().memberUids == existing().memberUids &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidCbtExam(incoming(), tenantId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'status', 'totalAttempts', 'lastScorePercent', 'questions', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(tenantId) && isValidId(examId) && request.auth.uid in existing().memberUids;
+      }
+
+      match /invoices/{invoiceId} {
+        allow get: if isSignedIn() && isValidId(tenantId) && isValidId(invoiceId) && request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && isValidId(tenantId) && request.auth.uid in existing().memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(tenantId) && isValidId(invoiceId) &&
+                         isValidInvoice(incoming(), tenantId) &&
+                         incoming().keys().hasAll([
+                           'tenantId', 'memberUids', 'studentId', 'studentName', 'className',
+                           'title', 'baseCurrency', 'paymentCurrency', 'originalAmount',
+                           'exchangeRate', 'convertedBaseAmount', 'amountPaidBase', 'status',
+                           'gateway', 'paymentReference', 'receiptCode', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'tenantId', 'memberUids', 'studentId', 'studentName', 'className',
+                           'title', 'baseCurrency', 'paymentCurrency', 'originalAmount',
+                           'exchangeRate', 'convertedBaseAmount', 'amountPaidBase', 'status',
+                           'gateway', 'paymentReference', 'receiptCode', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isTenantMember(tenantId);
+
+        // Financial Integrity: Paid invoices are locked against mutation; original amounts and currency snapshot remain immutable
+        allow update: if isSignedIn() &&
+                         isValidId(tenantId) && isValidId(invoiceId) &&
+                         request.auth.uid in existing().memberUids &&
+                         incoming().tenantId == existing().tenantId &&
+                         incoming().memberUids == existing().memberUids &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().baseCurrency == existing().baseCurrency &&
+                         incoming().originalAmount == existing().originalAmount &&
+                         incoming().exchangeRate == existing().exchangeRate &&
+                         incoming().convertedBaseAmount == existing().convertedBaseAmount &&
+                         existing().status != 'PAID' &&
+                         isValidInvoice(incoming(), tenantId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'amountPaidBase', 'status', 'gateway', 'paymentReference',
+                           'receiptCode', 'paymentCurrency', 'updatedAt'
+                         ]);
+
+        // Financial Integrity: Never allow hard-deletion of financial ledger records
+        allow delete: if false;
+      }
+
+      match /ai_artifacts/{artifactId} {
+        allow get: if isSignedIn() && isValidId(tenantId) && isValidId(artifactId) && request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && isValidId(tenantId) && request.auth.uid in existing().memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(tenantId) && isValidId(artifactId) &&
+                         incoming().generatedByUid == request.auth.uid &&
+                         isValidAiArtifact(incoming(), tenantId) &&
+                         incoming().keys().hasAll([
+                           'tenantId', 'memberUids', 'toolType', 'subject', 'className', 'topic',
+                           'content', 'approvalStatus', 'generatedByUid', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'tenantId', 'memberUids', 'toolType', 'subject', 'className', 'topic',
+                           'content', 'approvalStatus', 'generatedByUid', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isTenantMember(tenantId);
+
+        allow update: if isSignedIn() &&
+                         isValidId(tenantId) && isValidId(artifactId) &&
+                         request.auth.uid in existing().memberUids &&
+                         incoming().tenantId == existing().tenantId &&
+                         incoming().memberUids == existing().memberUids &&
+                         incoming().generatedByUid == existing().generatedByUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidAiArtifact(incoming(), tenantId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'content', 'approvalStatus', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(tenantId) && isValidId(artifactId) && request.auth.uid in existing().memberUids;
+      }
+
+      match /audit_logs/{logId} {
+        allow get: if isSignedIn() && isValidId(tenantId) && isValidId(logId) && request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && isValidId(tenantId) && request.auth.uid in existing().memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(tenantId) && isValidId(logId) &&
+                         isValidAuditLog(incoming(), tenantId) &&
+                         incoming().keys().hasAll([
+                           'tenantId', 'memberUids', 'actorUid', 'actorRole', 'action',
+                           'resourceType', 'resourceId', 'summary', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'tenantId', 'memberUids', 'actorUid', 'actorRole', 'action',
+                           'resourceType', 'resourceId', 'summary', 'createdAt'
+                         ]) &&
+                         isTenantMember(tenantId);
+
+        // Append-only audit logs cannot be altered or deleted
+        allow update, delete: if false;
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "BlueRays OS",
+  "description": "Multi-tenant Nigerian-first global School Management SaaS operating system by BlueRays Tech Hub.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
